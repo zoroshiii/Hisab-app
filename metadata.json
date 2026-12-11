@@ -1,0 +1,6 @@
+{
+  "name": "HISAB",
+  "description": "Automatic delivery earnings detection for Pidge and multi-platform riders with smart money allocation, household bill management, debt clearance forecasting, and offline-first financial ledger.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

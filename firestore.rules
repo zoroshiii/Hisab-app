@@ -1,0 +1,110 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isFounderToken() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == 'abhigyro360@gmail.com';
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             data.accountTier in ['FOUNDER', 'FREE', 'PREMIUM'] &&
+             data.cloudBackupEnabled is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudBackup(data, userId) {
+      return data.userId == userId &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 120 &&
+             data.confirmedTotal is number && data.confirmedTotal >= 0 &&
+             data.availableBalance is number &&
+             data.remainingDebt is number && data.remainingDebt >= 0 &&
+             data.orders is list && data.orders.size() <= 500 &&
+             (data.orders.size() == 0 || data.orders[0] is map) &&
+             data.bills is list && data.bills.size() <= 100 &&
+             (data.bills.size() == 0 || data.bills[0] is map) &&
+             data.debts is list && data.debts.size() <= 100 &&
+             (data.debts.size() == 0 || data.debts[0] is map) &&
+             data.expenses is list && data.expenses.size() <= 500 &&
+             (data.expenses.size() == 0 || data.expenses[0] is map) &&
+             data.allocationRules is list && data.allocationRules.size() <= 25 &&
+             (data.allocationRules.size() == 0 || data.allocationRules[0] is map) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'accountTier', 'cloudBackupEnabled', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'accountTier', 'cloudBackupEnabled', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       (incoming().accountTier == 'FREE' || (incoming().accountTier == 'FOUNDER' && isFounderToken()));
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().accountTier == existing().accountTier &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'cloudBackupEnabled', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /backups/{backupId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(backupId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(backupId) &&
+                         incoming().keys().hasAll(['userId', 'label', 'confirmedTotal', 'availableBalance', 'remainingDebt', 'orders', 'bills', 'debts', 'expenses', 'allocationRules', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'label', 'confirmedTotal', 'availableBalance', 'remainingDebt', 'orders', 'bills', 'debts', 'expenses', 'allocationRules', 'createdAt', 'updatedAt']) &&
+                         isValidCloudBackup(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(backupId) &&
+                         isValidCloudBackup(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['label', 'confirmedTotal', 'availableBalance', 'remainingDebt', 'orders', 'bills', 'debts', 'expenses', 'allocationRules', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(backupId);
+      }
+    }
+  }
+}

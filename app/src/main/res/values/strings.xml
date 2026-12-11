@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">HISAB</string>
+    <string name="notification_listener_label">HISAB Delivery Earnings Listener</string>
+</resources>

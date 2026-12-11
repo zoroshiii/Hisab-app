@@ -1,0 +1,111 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated HISAB rider profile and optional cloud backup metadata.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Rider display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Authenticated Google email address."
+        },
+        "accountTier": {
+          "type": "string",
+          "enum": ["FOUNDER", "FREE", "PREMIUM"],
+          "description": "Account subscription tier."
+        },
+        "cloudBackupEnabled": {
+          "type": "boolean",
+          "description": "Whether the user opted into cloud backups."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "displayName", "email", "accountTier", "cloudBackupEnabled", "createdAt", "updatedAt"]
+    },
+    "CloudBackupSnapshot": {
+      "title": "CloudBackupSnapshot",
+      "description": "Optional user-triggered encrypted/isolated financial snapshot stored in native Firestore maps and lists (excludes raw notification content).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "label": {
+          "type": "string",
+          "description": "User-readable backup label."
+        },
+        "confirmedTotal": {
+          "type": "number",
+          "description": "Total confirmed payouts at backup time."
+        },
+        "availableBalance": {
+          "type": "number",
+          "description": "Available balance at backup time."
+        },
+        "remainingDebt": {
+          "type": "number",
+          "description": "Remaining debt at backup time."
+        },
+        "orders": {
+          "type": "array",
+          "description": "Backed-up delivery order records (without raw notification text)."
+        },
+        "bills": {
+          "type": "array",
+          "description": "Backed-up household bill records."
+        },
+        "debts": {
+          "type": "array",
+          "description": "Backed-up debt records."
+        },
+        "expenses": {
+          "type": "array",
+          "description": "Backed-up actual expense records."
+        },
+        "allocationRules": {
+          "type": "array",
+          "description": "Backed-up allocation rule records."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "label", "confirmedTotal", "availableBalance", "remainingDebt", "orders", "bills", "debts", "expenses", "allocationRules", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user private profile and tier metadata."
+    },
+    "/users/{userId}/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/CloudBackupSnapshot" },
+      "description": "User-owned optional financial ledger snapshots."
+    }
+  }
+}
